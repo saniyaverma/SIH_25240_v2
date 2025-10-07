@@ -1,5 +1,5 @@
 import os
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
 import easyocr
 from PIL import Image
@@ -16,13 +16,13 @@ app = Flask(__name__)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 # EasyOCR reader for Nepali + English
-reader = easyocr.Reader(['ne','en'], gpu=False)
+reader = easyocr.Reader(['ne', 'en'], gpu=False)
 
 # Google Translate fallback
 translator_online = Translator()
 
 def allowed_file(filename):
-    return "." in filename and filename.rsplit(".",1)[1].lower() in ALLOWED_EXT
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXT
 
 def ocr_image(pil_img):
     img = np.array(pil_img.convert("RGB"))
@@ -43,10 +43,10 @@ def index():
 @app.route("/translate", methods=["POST"])
 def translate_file():
     file = request.files.get("file")
-    src_lang = request.form.get("src_lang")
+    src_lang = request.form.get("language")  # note: match frontend 'name="language"'
 
     if not file or file.filename == "" or not allowed_file(file.filename):
-        return "No valid image uploaded.", 400
+        return jsonify({"error": "No valid image uploaded."}), 400
 
     filename = secure_filename(file.filename)
     path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
@@ -65,7 +65,10 @@ def translate_file():
         extracted = "[Sinhala OCR not supported in demo — text input required]"
         translated = "[Translation not available for uploaded Sinhala image in demo]"
 
-    return render_template("index.html", extracted=extracted, translated=translated)
+    return jsonify({
+        "extracted_text": extracted,
+        "translated_text": translated
+    })
 
 if __name__ == "__main__":
     app.run(debug=True)

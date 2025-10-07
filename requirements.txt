@@ -3,6 +3,6 @@ easyocr==1.6.2
 transformers==4.30.0
 sentencepiece
 pdf2image
-Pillow
+Pillow==9.5.0
 googletrans==4.0.0-rc1
-numpy
+numpy==1.26.4
